@@ -1,14 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRightIcon, ClipboardListIcon, LockIcon } from "lucide-react";
+import { EmptyState } from "#/components/dashboard/empty-state";
 import { GradeBadge, TonePill } from "#/components/dashboard/status-badge";
+import { MyLiveClasses } from "#/components/portal/live-classes";
 import { Card } from "#/components/ui/card";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "#/components/ui/empty";
 import {
 	KIND_LABEL,
 	WORK_LABEL,
@@ -16,10 +11,16 @@ import {
 	workState,
 } from "#/lib/assessment-status";
 import { formatDate } from "#/lib/format";
-import { listMyWork, type MyWork } from "#/lib/portal";
+import { listMyLiveClasses, listMyWork, type MyWork } from "#/lib/portal";
 
 export const Route = createFileRoute("/portal/")({
-	loader: () => listMyWork(),
+	loader: async () => {
+		const [work, classes] = await Promise.all([
+			listMyWork(),
+			listMyLiveClasses(),
+		]);
+		return { work, classes };
+	},
 	component: MyWorkPage,
 });
 
@@ -30,10 +31,11 @@ const stateOf = (w: MyWork) =>
 		grade: w.grade,
 	});
 
-/* The student's projects and exercises, course by course, in the order
-   they come on the course. Locked work shows its title only. */
+/* The student's live classes, then their projects and exercises, course by
+   course, in the order they come on the course. Locked work shows its title
+   only. */
 function MyWorkPage() {
-	const work = Route.useLoaderData();
+	const { work, classes } = Route.useLoaderData();
 	const { student } = Route.useRouteContext();
 
 	const courses: { course: string; work: MyWork[] }[] = [];
@@ -48,11 +50,13 @@ function MyWorkPage() {
 			<div className="flex flex-col gap-1">
 				<h1 className="text-3xl font-extrabold">My work</h1>
 				<p className="text-sm text-muted-foreground">
-					Hello {student.full_name.split(/\s+/)[0]}. Your projects and exercises
-					are here: download what you need, upload your work, and see your
-					grades.
+					Hello {student.full_name.split(/\s+/)[0]}. Your live classes, projects
+					and exercises are here: join a class, download what you need, upload
+					your work, and see your grades.
 				</p>
 			</div>
+
+			<MyLiveClasses classes={classes} />
 
 			{courses.length ? (
 				courses.map((c) => (
@@ -68,18 +72,10 @@ function MyWorkPage() {
 					</section>
 				))
 			) : (
-				<Empty>
-					<EmptyHeader>
-						<EmptyMedia variant="icon">
-							<ClipboardListIcon />
-						</EmptyMedia>
-						<EmptyTitle>Nothing yet</EmptyTitle>
-						<EmptyDescription>
-							When your tutor assigns you a project or an exercise, it will
-							appear here.
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
+				<EmptyState Icon={ClipboardListIcon} title="Nothing yet">
+					When your tutor assigns you a project or an exercise, it will appear
+					here.
+				</EmptyState>
 			)}
 		</>
 	);

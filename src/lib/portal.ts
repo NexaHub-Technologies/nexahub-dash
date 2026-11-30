@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import { sql } from "kysely";
 import type { AssessmentKind, Grade } from "./assessment-status";
-import { getStudent } from "./auth";
+import { requireStudent } from "./auth";
 import { withStaff } from "./db.server";
 import {
 	keyName,
@@ -12,6 +12,7 @@ import {
 } from "./files";
 import { neonAuth } from "./neon-auth.server";
 import { type Outcome, refusal } from "./outcome";
+import { iso, isoOrNull, uuid } from "./parse";
 import { removeStored, signUpload, storedSize } from "./storage.server";
 
 /* The student portal: a student's own projects and exercises. Everything
@@ -43,16 +44,6 @@ export type MyFile = {
 	created_at: string;
 };
 
-async function signedIn() {
-	const student = await getStudent();
-	if (!student) throw new Error("Not signed in");
-	return student;
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const uuid = (v: unknown) => (UUID.test(String(v ?? "")) ? String(v) : "");
-const iso = (d: unknown) => (d ? new Date(d as string).toISOString() : null);
-
 const toWork = (r: Record<string, unknown>): MyWork => ({
 	id: String(r.id),
 	course: String(r.course),
@@ -63,8 +54,8 @@ const toWork = (r: Record<string, unknown>): MyWork => ({
 	due_on: (r.due_on as string | null) ?? null,
 	grade: (r.grade as Grade | null) ?? null,
 	feedback: (r.feedback as string | null) ?? null,
-	marked_at: iso(r.marked_at),
-	submitted_at: iso(r.submitted_at),
+	marked_at: isoOrNull(r.marked_at),
+	submitted_at: isoOrNull(r.submitted_at),
 });
 
 const WORK = sql`id, course, kind::text, title, brief, locked,
@@ -72,7 +63,7 @@ const WORK = sql`id, course, kind::text, title, brief, locked,
 
 export const listMyWork = createServerFn({ method: "GET" }).handler(
 	async (): Promise<MyWork[]> => {
-		const student = await signedIn();
+		const student = await requireStudent();
 		const { rows } = await withStaff(student.auth_id, (db) =>
 			sql<
 				Record<string, unknown>
@@ -86,7 +77,7 @@ export const getMyWork = createServerFn({ method: "GET" })
 	.validator((id: unknown) => uuid(id))
 	.handler(
 		async ({ data: id }): Promise<{ work: MyWork; files: MyFile[] } | null> => {
-			const student = await signedIn();
+			const student = await requireStudent();
 			if (!id) return null;
 			return withStaff(student.auth_id, async (db) => {
 				const { rows } = await sql<Record<string, unknown>>`
@@ -105,7 +96,7 @@ export const getMyWork = createServerFn({ method: "GET" })
 						source: f.source as MyFile["source"],
 						name: String(f.name),
 						size_bytes: Number(f.size_bytes),
-						created_at: String(iso(f.created_at)),
+						created_at: iso(f.created_at),
 					})),
 				};
 			});
@@ -123,7 +114,7 @@ export const startSubmission = createServerFn({ method: "POST" })
 		const problem = sizeProblem(data.size);
 		if (problem) return { ok: false, message: problem };
 		try {
-			const student = await signedIn();
+			const student = await requireStudent();
 			const { rows } = await withStaff(student.auth_id, (db) =>
 				sql<{ locked: boolean; grade: string | null }>`
 					select locked, grade::text from public.my_assignments() where id = ${data.id}`.execute(
@@ -160,7 +151,7 @@ export const finishSubmission = createServerFn({ method: "POST" })
 			return { ok: false, message: "That upload doesn't belong here." };
 		}
 		try {
-			const student = await signedIn();
+			const student = await requireStudent();
 			const size = await storedSize(data.key);
 			if (!size) {
 				return { ok: false, message: "The file didn't arrive. Try again." };
@@ -179,7 +170,7 @@ export const removeSubmission = createServerFn({ method: "POST" })
 	.validator((id: unknown) => uuid(id))
 	.handler(async ({ data: id }): Promise<Outcome> => {
 		try {
-			const student = await signedIn();
+			const student = await requireStudent();
 			const { rows } = await withStaff(student.auth_id, (db) =>
 				sql<{
 					key: string;
@@ -210,7 +201,7 @@ export const changeMyPassword = createServerFn({ method: "POST" })
 			return { ok: false, message: "Choose a different password." };
 		}
 		try {
-			await signedIn();
+			await requireStudent();
 			const { error } = await neonAuth().changePassword({
 				currentPassword: data.current,
 				newPassword: data.next,
@@ -234,3 +225,50 @@ export const changeMyPassword = createServerFn({ method: "POST" })
 			return refusal(e);
 		}
 	});
+
+export type MyLiveClass = {
+	id: string;
+	course: string;
+	title: string;
+	agenda: string;
+	starts_at: string;
+	ends_at: string;
+	cancelled: boolean;
+	/* null once cancelled */
+	meet_url: string | null;
+	/* how long they were in it, once the class has been synced */
+	minutes: number | null;
+	synced: boolean;
+	recordings: {
+		kind: "recording" | "transcript";
+		url: string;
+		started_at: string | null;
+	}[];
+};
+
+/* The live classes of the courses the student is active on, from the last
+   60 days on, soonest first. */
+export const listMyLiveClasses = createServerFn({ method: "GET" }).handler(
+	async (): Promise<MyLiveClass[]> => {
+		const student = await requireStudent();
+		const { rows } = await withStaff(student.auth_id, (db) =>
+			sql<Record<string, unknown>>`
+				select id, course, title, agenda, starts_at, ends_at, cancelled,
+					meet_url, minutes, synced, recordings
+				from public.my_live_classes()`.execute(db),
+		);
+		return rows.map((r) => ({
+			id: String(r.id),
+			course: String(r.course),
+			title: String(r.title),
+			agenda: String(r.agenda ?? ""),
+			starts_at: iso(r.starts_at),
+			ends_at: iso(r.ends_at),
+			cancelled: Boolean(r.cancelled),
+			meet_url: (r.meet_url as string | null) ?? null,
+			minutes: r.minutes === null ? null : Number(r.minutes),
+			synced: Boolean(r.synced),
+			recordings: (r.recordings as MyLiveClass["recordings"]) ?? [],
+		}));
+	},
+);

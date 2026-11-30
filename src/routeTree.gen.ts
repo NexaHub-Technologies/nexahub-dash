@@ -27,6 +27,8 @@ import { Route as AppCoursesIndexRouteImport } from './routes/_app/courses/index
 import { Route as AppCoursesSlugRouteImport } from './routes/_app/courses/$slug'
 import { Route as AppFeesIndexRouteImport } from './routes/_app/fees/index'
 import { Route as AppFeesPaymentsRouteImport } from './routes/_app/fees/payments'
+import { Route as AppLiveClassesIndexRouteImport } from './routes/_app/live-classes/index'
+import { Route as AppLiveClassesIdRouteImport } from './routes/_app/live-classes/$id'
 import { Route as AppStudentsIndexRouteImport } from './routes/_app/students/index'
 import { Route as AppStudentsIdRouteImport } from './routes/_app/students/$id'
 import { Route as FilesSourceIdRouteImport } from './routes/files/$source.$id'
@@ -121,6 +123,16 @@ const AppFeesPaymentsRoute = AppFeesPaymentsRouteImport.update({
   path: '/fees/payments',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLiveClassesIndexRoute = AppLiveClassesIndexRouteImport.update({
+  id: '/live-classes/',
+  path: '/live-classes/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLiveClassesIdRoute = AppLiveClassesIdRouteImport.update({
+  id: '/live-classes/$id',
+  path: '/live-classes/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppStudentsIndexRoute = AppStudentsIndexRouteImport.update({
   id: '/students/',
   path: '/students/',
@@ -156,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/assessments/$id': typeof AppAssessmentsIdRoute
   '/courses/$slug': typeof AppCoursesSlugRoute
   '/fees/payments': typeof AppFeesPaymentsRoute
+  '/live-classes/$id': typeof AppLiveClassesIdRoute
   '/students/$id': typeof AppStudentsIdRoute
   '/files/$source/$id': typeof FilesSourceIdRoute
   '/students/$id/record.pdf': typeof StudentsIdRecordDotpdfRoute
@@ -163,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/assessments/': typeof AppAssessmentsIndexRoute
   '/courses/': typeof AppCoursesIndexRoute
   '/fees/': typeof AppFeesIndexRoute
+  '/live-classes/': typeof AppLiveClassesIndexRoute
   '/students/': typeof AppStudentsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -178,6 +192,7 @@ export interface FileRoutesByTo {
   '/assessments/$id': typeof AppAssessmentsIdRoute
   '/courses/$slug': typeof AppCoursesSlugRoute
   '/fees/payments': typeof AppFeesPaymentsRoute
+  '/live-classes/$id': typeof AppLiveClassesIdRoute
   '/students/$id': typeof AppStudentsIdRoute
   '/files/$source/$id': typeof FilesSourceIdRoute
   '/students/$id/record.pdf': typeof StudentsIdRecordDotpdfRoute
@@ -185,6 +200,7 @@ export interface FileRoutesByTo {
   '/assessments': typeof AppAssessmentsIndexRoute
   '/courses': typeof AppCoursesIndexRoute
   '/fees': typeof AppFeesIndexRoute
+  '/live-classes': typeof AppLiveClassesIndexRoute
   '/students': typeof AppStudentsIndexRoute
 }
 export interface FileRoutesById {
@@ -203,6 +219,7 @@ export interface FileRoutesById {
   '/_app/assessments/$id': typeof AppAssessmentsIdRoute
   '/_app/courses/$slug': typeof AppCoursesSlugRoute
   '/_app/fees/payments': typeof AppFeesPaymentsRoute
+  '/_app/live-classes/$id': typeof AppLiveClassesIdRoute
   '/_app/students/$id': typeof AppStudentsIdRoute
   '/files/$source/$id': typeof FilesSourceIdRoute
   '/students/$id/record.pdf': typeof StudentsIdRecordDotpdfRoute
@@ -210,6 +227,7 @@ export interface FileRoutesById {
   '/_app/assessments/': typeof AppAssessmentsIndexRoute
   '/_app/courses/': typeof AppCoursesIndexRoute
   '/_app/fees/': typeof AppFeesIndexRoute
+  '/_app/live-classes/': typeof AppLiveClassesIndexRoute
   '/_app/students/': typeof AppStudentsIndexRoute
 }
 export interface FileRouteTypes {
@@ -228,6 +246,7 @@ export interface FileRouteTypes {
     | '/assessments/$id'
     | '/courses/$slug'
     | '/fees/payments'
+    | '/live-classes/$id'
     | '/students/$id'
     | '/files/$source/$id'
     | '/students/$id/record.pdf'
@@ -235,6 +254,7 @@ export interface FileRouteTypes {
     | '/assessments/'
     | '/courses/'
     | '/fees/'
+    | '/live-classes/'
     | '/students/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -250,6 +270,7 @@ export interface FileRouteTypes {
     | '/assessments/$id'
     | '/courses/$slug'
     | '/fees/payments'
+    | '/live-classes/$id'
     | '/students/$id'
     | '/files/$source/$id'
     | '/students/$id/record.pdf'
@@ -257,6 +278,7 @@ export interface FileRouteTypes {
     | '/assessments'
     | '/courses'
     | '/fees'
+    | '/live-classes'
     | '/students'
   id:
     | '__root__'
@@ -274,6 +296,7 @@ export interface FileRouteTypes {
     | '/_app/assessments/$id'
     | '/_app/courses/$slug'
     | '/_app/fees/payments'
+    | '/_app/live-classes/$id'
     | '/_app/students/$id'
     | '/files/$source/$id'
     | '/students/$id/record.pdf'
@@ -281,6 +304,7 @@ export interface FileRouteTypes {
     | '/_app/assessments/'
     | '/_app/courses/'
     | '/_app/fees/'
+    | '/_app/live-classes/'
     | '/_app/students/'
   fileRoutesById: FileRoutesById
 }
@@ -423,6 +447,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFeesPaymentsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/live-classes/': {
+      id: '/_app/live-classes/'
+      path: '/live-classes'
+      fullPath: '/live-classes/'
+      preLoaderRoute: typeof AppLiveClassesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/live-classes/$id': {
+      id: '/_app/live-classes/$id'
+      path: '/live-classes/$id'
+      fullPath: '/live-classes/$id'
+      preLoaderRoute: typeof AppLiveClassesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/students/': {
       id: '/_app/students/'
       path: '/students'
@@ -460,11 +498,13 @@ interface AppRouteChildren {
   AppAssessmentsIdRoute: typeof AppAssessmentsIdRoute
   AppCoursesSlugRoute: typeof AppCoursesSlugRoute
   AppFeesPaymentsRoute: typeof AppFeesPaymentsRoute
+  AppLiveClassesIdRoute: typeof AppLiveClassesIdRoute
   AppStudentsIdRoute: typeof AppStudentsIdRoute
   AppApplicationsIndexRoute: typeof AppApplicationsIndexRoute
   AppAssessmentsIndexRoute: typeof AppAssessmentsIndexRoute
   AppCoursesIndexRoute: typeof AppCoursesIndexRoute
   AppFeesIndexRoute: typeof AppFeesIndexRoute
+  AppLiveClassesIndexRoute: typeof AppLiveClassesIndexRoute
   AppStudentsIndexRoute: typeof AppStudentsIndexRoute
 }
 
@@ -474,11 +514,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppAssessmentsIdRoute: AppAssessmentsIdRoute,
   AppCoursesSlugRoute: AppCoursesSlugRoute,
   AppFeesPaymentsRoute: AppFeesPaymentsRoute,
+  AppLiveClassesIdRoute: AppLiveClassesIdRoute,
   AppStudentsIdRoute: AppStudentsIdRoute,
   AppApplicationsIndexRoute: AppApplicationsIndexRoute,
   AppAssessmentsIndexRoute: AppAssessmentsIndexRoute,
   AppCoursesIndexRoute: AppCoursesIndexRoute,
   AppFeesIndexRoute: AppFeesIndexRoute,
+  AppLiveClassesIndexRoute: AppLiveClassesIndexRoute,
   AppStudentsIndexRoute: AppStudentsIndexRoute,
 }
 

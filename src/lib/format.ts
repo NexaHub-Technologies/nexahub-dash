@@ -42,6 +42,17 @@ export function parseNaira(input: string): number | null {
 export const formatNaira = (kobo: number) => naira.format(kobo / 100);
 export const formatClock = (iso: string) => clock.format(new Date(iso));
 
+const weekday = new Intl.DateTimeFormat("en-NG", {
+	timeZone: "Africa/Lagos",
+	weekday: "short",
+	day: "numeric",
+	month: "short",
+});
+
+/* when something happens, as "Tue, 1 Dec, 2:00 pm" */
+export const formatWhen = (iso: string) =>
+	`${weekday.format(new Date(iso))}, ${clock.format(new Date(iso))}`;
+
 /* "just now", "12 min ago", "3 hrs ago", "Yesterday", then a date */
 export function timeAgo(iso: string, now = Date.now()) {
 	const minutes = Math.round((now - new Date(iso).getTime()) / 60_000);
@@ -52,3 +63,21 @@ export function timeAgo(iso: string, now = Date.now()) {
 	if (hours < 48) return "Yesterday";
 	return day.format(new Date(iso));
 }
+
+/* "Ada Obi" as "AO", for an avatar */
+export const initials = (name: string) =>
+	name
+		.split(/\s+/)
+		.slice(0, 2)
+		.map((w) => w[0]?.toUpperCase())
+		.join("");
+
+/* a yes/no answer in words; anything else as it is */
+export const yesNo = (v: string | boolean) =>
+	typeof v === "boolean" ? (v ? "Yes" : "No") : v;
+
+/* today in Lagos, as the yyyy-mm-dd a date input wants */
+export const todayInLagos = () =>
+	new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(
+		new Date(),
+	);

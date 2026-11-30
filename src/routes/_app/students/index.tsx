@@ -1,16 +1,10 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { GraduationCapIcon } from "lucide-react";
+import { EmptyState } from "#/components/dashboard/empty-state";
 import { Filters } from "#/components/dashboard/filters";
 import { LinkTabs } from "#/components/dashboard/link-tabs";
 import { Section } from "#/components/dashboard/section";
 import { StatusBadge } from "#/components/dashboard/status-badge";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "#/components/ui/empty";
 import {
 	Table,
 	TableBody,
@@ -130,21 +124,16 @@ function Registry() {
 					</TableBody>
 				</Table>
 			) : (
-				<Empty>
-					<EmptyHeader>
-						<EmptyMedia variant="icon">
-							<GraduationCapIcon />
-						</EmptyMedia>
-						<EmptyTitle>
-							{search.q || search.course || search.status
-								? "No matching students"
-								: "No students yet"}
-						</EmptyTitle>
-						<EmptyDescription>
-							Students appear here when an application is approved.
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
+				<EmptyState
+					Icon={GraduationCapIcon}
+					title={
+						search.q || search.course || search.status
+							? "No matching students"
+							: "No students yet"
+					}
+				>
+					Students appear here when an application is approved.
+				</EmptyState>
 			)}
 		</Section>
 	);

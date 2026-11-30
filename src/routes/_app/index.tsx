@@ -9,6 +9,7 @@ import {
 	ReceiptIcon,
 	WalletIcon,
 } from "lucide-react";
+import { ApplicationBadge } from "#/components/applications/application-badge";
 import {
 	IconChip,
 	ListRow,
@@ -17,10 +18,9 @@ import {
 	type Tone,
 } from "#/components/dashboard/blocks";
 import { Avatar, AvatarFallback } from "#/components/ui/avatar";
-import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
 import { Separator } from "#/components/ui/separator";
-import { formatCount, formatNaira, timeAgo } from "#/lib/format";
+import { formatCount, formatNaira, initials, timeAgo } from "#/lib/format";
 import { getDashboard } from "#/lib/overview";
 import { cn } from "#/lib/utils";
 
@@ -28,19 +28,6 @@ export const Route = createFileRoute("/_app/")({
 	loader: () => getDashboard(),
 	component: Dashboard,
 });
-
-const initials = (name: string) =>
-	name
-		.split(/\s+/)
-		.slice(0, 2)
-		.map((w) => w[0]?.toUpperCase())
-		.join("");
-
-const STATUS_TONE: Record<string, "secondary" | "outline" | "destructive"> = {
-	new: "secondary",
-	approved: "outline",
-	declined: "destructive",
-};
 
 /* The dashboard, after the DistressNow admin console: what needs the team's
    attention, the fee position, then the latest activity. */
@@ -195,12 +182,7 @@ function Dashboard() {
 										subtitle={a.course}
 										trailing={
 											<>
-												<Badge
-													variant={STATUS_TONE[a.status] ?? "outline"}
-													className="capitalize"
-												>
-													{a.status}
-												</Badge>
+												<ApplicationBadge status={a.status} />
 												<span>{timeAgo(a.created_at)}</span>
 											</>
 										}

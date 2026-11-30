@@ -1,23 +1,10 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ClipboardListIcon } from "lucide-react";
-import { NewAssessmentButton } from "#/components/dashboard/assessment-dialogs";
+import { NewAssessmentButton } from "#/components/assessments/dialogs";
+import { CourseFilter } from "#/components/dashboard/course-select";
+import { EmptyState } from "#/components/dashboard/empty-state";
 import { Section } from "#/components/dashboard/section";
 import { TonePill } from "#/components/dashboard/status-badge";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "#/components/ui/empty";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "#/components/ui/select";
 import {
 	Table,
 	TableBody,
@@ -66,30 +53,13 @@ function Assessments() {
 			description="Each course's projects and exercises. Add the work, assign it, open it when students are ready, then mark what they upload."
 			toolbar={
 				<>
-					<Select
-						items={[
-							{ label: "All courses", value: "" },
-							...courses.map((c) => ({ label: c.title, value: c.slug })),
-						]}
-						value={search.course ?? ""}
-						onValueChange={(v) =>
+					<CourseFilter
+						courses={courses}
+						value={search.course}
+						onChange={(v) =>
 							navigate({ search: v ? { course: String(v) } : {} })
 						}
-					>
-						<SelectTrigger aria-label="Course" className="max-w-56">
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectGroup>
-								<SelectItem value="">All courses</SelectItem>
-								{courses.map((c) => (
-									<SelectItem key={c.slug} value={c.slug}>
-										{c.title}
-									</SelectItem>
-								))}
-							</SelectGroup>
-						</SelectContent>
-					</Select>
+					/>
 					<NewAssessmentButton courses={courses} course={search.course} />
 				</>
 			}
@@ -159,19 +129,11 @@ function Assessments() {
 					))}
 				</div>
 			) : (
-				<Empty>
-					<EmptyHeader>
-						<EmptyMedia variant="icon">
-							<ClipboardListIcon />
-						</EmptyMedia>
-						<EmptyTitle>No assessments yet</EmptyTitle>
-						<EmptyDescription>
-							{search.course
-								? "Nothing has been added to this course's track."
-								: "Add a course's first project or exercise with New assessment."}
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
+				<EmptyState Icon={ClipboardListIcon} title="No assessments yet">
+					{search.course
+						? "Nothing has been added to this course's track."
+						: "Add a course's first project or exercise with New assessment."}
+				</EmptyState>
 			)}
 		</Section>
 	);

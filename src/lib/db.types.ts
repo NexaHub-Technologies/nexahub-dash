@@ -164,6 +164,53 @@ export interface Invoices {
   status: Generated<InvoiceStatus>;
 }
 
+export interface LiveClasses {
+  agenda: Generated<string>;
+  cancelled_at: Timestamp | null;
+  course_slug: string;
+  created_at: Generated<Timestamp>;
+  created_by: Generated<string | null>;
+  ends_at: Timestamp;
+  id: Generated<string>;
+  meet_code: string | null;
+  /**
+   * Google Meet's resource name for the space, spaces/{id}
+   */
+  meet_space: string;
+  meet_url: string;
+  starts_at: Timestamp;
+  /**
+   * when attendance and recordings were last read from Meet
+   */
+  synced_at: Timestamp | null;
+  title: string;
+}
+
+export interface LiveClassParticipants {
+  display_name: string;
+  enrolment_id: string | null;
+  first_joined_at: Timestamp | null;
+  id: Generated<string>;
+  kind: string;
+  last_left_at: Timestamp | null;
+  live_class_id: string;
+  matched_by: string | null;
+  meet_participant: string;
+  minutes: Generated<number>;
+}
+
+export interface LiveClassRecordings {
+  created_at: Generated<Timestamp>;
+  ended_at: Timestamp | null;
+  id: Generated<string>;
+  kind: string;
+  live_class_id: string;
+  meet_name: string;
+  shared: Generated<boolean>;
+  started_at: Timestamp | null;
+  url: string | null;
+}
+
 export interface ModuleProgress {
   enrolment_id: string;
   module_n: number;
@@ -254,6 +301,9 @@ export interface DB {
   enrolments: Enrolments;
   invoice_balances: InvoiceBalances;
   invoices: Invoices;
+  live_class_participants: LiveClassParticipants;
+  live_class_recordings: LiveClassRecordings;
+  live_classes: LiveClasses;
   module_progress: ModuleProgress;
   notification_prefs: NotificationPrefs;
   notifications: Notifications;

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { sql } from "kysely";
 import { withStaff } from "./db.server";
 import { neonAuth } from "./neon-auth.server";
+import { UUID } from "./parse";
 
 export type Staff = {
 	id: string;
@@ -9,8 +10,6 @@ export type Staff = {
 	email: string;
 	role: "admin" | "instructor";
 };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /* The signed-in member of staff, or null. A valid login is not enough: the
    person must also have an active row in staff, which is the same check the
@@ -73,3 +72,18 @@ export const getViewer = createServerFn({ method: "GET" }).handler(
 		return student ? { student } : null;
 	},
 );
+
+/* The signed-in member of staff, for a server function that needs one;
+   throws for anyone else. */
+export async function requireStaff() {
+	const staff = await getStaff();
+	if (!staff) throw new Error("Not signed in");
+	return staff;
+}
+
+/* The signed-in student, for a portal function; throws for anyone else. */
+export async function requireStudent() {
+	const student = await getStudent();
+	if (!student) throw new Error("Not signed in");
+	return student;
+}

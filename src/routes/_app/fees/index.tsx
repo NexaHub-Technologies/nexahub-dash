@@ -7,19 +7,13 @@ import {
 	WalletIcon,
 } from "lucide-react";
 import { StatCard } from "#/components/dashboard/blocks";
-import { InvoiceActions } from "#/components/dashboard/fee-dialogs";
+import { EmptyState } from "#/components/dashboard/empty-state";
 import { Filters } from "#/components/dashboard/filters";
 import { LinkTabs } from "#/components/dashboard/link-tabs";
 import { Section } from "#/components/dashboard/section";
 import { TonePill } from "#/components/dashboard/status-badge";
+import { InvoiceActions } from "#/components/fees/dialogs";
 import { Button } from "#/components/ui/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "#/components/ui/empty";
 import {
 	Table,
 	TableBody,
@@ -261,25 +255,20 @@ function Fees() {
 						</TableBody>
 					</Table>
 				) : (
-					<Empty>
-						<EmptyHeader>
-							<EmptyMedia variant="icon">
-								<ReceiptIcon />
-							</EmptyMedia>
-							<EmptyTitle>
-								{search.q || search.course
-									? "No matching invoices"
-									: tab === "overdue"
-										? "Nothing overdue"
-										: "Nothing here"}
-							</EmptyTitle>
-							<EmptyDescription>
-								{tab === "unpaid" || tab === "overdue" || tab === "due_soon"
-									? "Invoices are raised when an application is approved, or added from a student's page."
-									: "Try another tab or clear the filters."}
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
+					<EmptyState
+						Icon={ReceiptIcon}
+						title={
+							search.q || search.course
+								? "No matching invoices"
+								: tab === "overdue"
+									? "Nothing overdue"
+									: "Nothing here"
+						}
+					>
+						{tab === "unpaid" || tab === "overdue" || tab === "due_soon"
+							? "Invoices are raised when an application is approved, or added from a student's page."
+							: "Try another tab or clear the filters."}
+					</EmptyState>
 				)}
 			</Section>
 		</div>

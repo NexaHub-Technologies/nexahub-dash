@@ -1,16 +1,10 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { InboxIcon } from "lucide-react";
+import { ApplicationBadge } from "#/components/applications/application-badge";
+import { EmptyState } from "#/components/dashboard/empty-state";
 import { Filters } from "#/components/dashboard/filters";
 import { LinkTabs } from "#/components/dashboard/link-tabs";
 import { Section } from "#/components/dashboard/section";
-import { Badge } from "#/components/ui/badge";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "#/components/ui/empty";
 import {
 	Table,
 	TableBody,
@@ -50,11 +44,6 @@ export const Route = createFileRoute("/_app/applications/")({
 		}),
 	component: Applications,
 });
-
-export const APPLICATION_TONE: Record<
-	ApplicationStatus,
-	"secondary" | "outline" | "destructive"
-> = { new: "secondary", approved: "outline", declined: "destructive" };
 
 const TABS: { key: Search["status"]; label: string }[] = [
 	{ key: "new", label: "New" },
@@ -134,35 +123,25 @@ function Applications() {
 									{timeAgo(a.created_at)}
 								</TableCell>
 								<TableCell className="text-right">
-									<Badge
-										variant={APPLICATION_TONE[a.status]}
-										className="capitalize"
-									>
-										{a.status}
-									</Badge>
+									<ApplicationBadge status={a.status} />
 								</TableCell>
 							</TableRow>
 						))}
 					</TableBody>
 				</Table>
 			) : (
-				<Empty>
-					<EmptyHeader>
-						<EmptyMedia variant="icon">
-							<InboxIcon />
-						</EmptyMedia>
-						<EmptyTitle>
-							{search.q || search.course
-								? "No matching applications"
-								: "Nothing here"}
-						</EmptyTitle>
-						<EmptyDescription>
-							{tab === "new"
-								? "New applications from the website's enrol form arrive here."
-								: "Try another tab or clear the filters."}
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
+				<EmptyState
+					Icon={InboxIcon}
+					title={
+						search.q || search.course
+							? "No matching applications"
+							: "Nothing here"
+					}
+				>
+					{tab === "new"
+						? "New applications from the website's enrol form arrive here."
+						: "Try another tab or clear the filters."}
+				</EmptyState>
 			)}
 		</Section>
 	);

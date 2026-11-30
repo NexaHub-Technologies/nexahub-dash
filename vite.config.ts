@@ -16,8 +16,17 @@ export default defineConfig({
 			/* shipped as real packages, not bundled: @react-pdf/font finds its
 			   standard fonts (Helvetica) through its own package.json "imports"
 			   (#standard-fonts/...), which a bundle leaves unresolvable, and the
-			   PDF record download failed in production */
-			traceDeps: ["@react-pdf/font*", "pdfkit*"],
+			   PDF record download failed in production. Google's Meet client
+			   likewise: google-gax wires up OpenTelemetry and its protos at load
+			   time in a way a bundle breaks ("createContextKey is not a
+			   function"). */
+			traceDeps: [
+				"@react-pdf/font*",
+				"pdfkit*",
+				"@google-apps/meet",
+				"google-gax",
+				"google-auth-library",
+			],
 		}),
 		tailwindcss(),
 		tanstackStart(),

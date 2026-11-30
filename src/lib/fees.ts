@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sql } from "kysely";
-import { getStaff } from "./auth";
+import { requireStaff } from "./auth";
 import { type Db, withStaff } from "./db.server";
 import {
 	DUE_SOON_DAYS,
@@ -9,6 +9,7 @@ import {
 	isMonth,
 } from "./invoice";
 import { type Outcome, refusal } from "./outcome";
+import { dateOrNull as date, UUID } from "./parse";
 
 /* Fees across every student: what is owed and by when, and what has come
    in. Admins only, which the database enforces (invoices and payments are
@@ -55,14 +56,6 @@ export type PaymentRow = {
 };
 
 const today = sql<string>`(now() at time zone 'Africa/Lagos')::date`;
-const UUID = /^[0-9a-f-]{36}$/i;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-async function signedIn() {
-	const staff = await getStaff();
-	if (!staff) throw new Error("Not signed in");
-	return staff;
-}
 
 const lagosToday = () =>
 	new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(
@@ -98,7 +91,7 @@ export const listInvoices = createServerFn({ method: "GET" })
 		};
 	})
 	.handler(async ({ data }) => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, async (db) => {
 			const like = `%${data.q.replace(/[%_\\]/g, "\\$&")}%`;
 			const { rows } = await sql<Record<string, unknown>>`
@@ -230,7 +223,7 @@ export const listPayments = createServerFn({ method: "GET" })
 		return { month: isMonth(o.month) ? o.month : thisMonth() };
 	})
 	.handler(async ({ data }) => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		const rows = await withStaff(staff.id, (db) =>
 			loadPayments(db, data.month),
 		);
@@ -255,10 +248,6 @@ const description = (v: unknown) =>
 const kobo = (v: unknown) => {
 	const n = Number(v);
 	return Number.isInteger(n) && n > 0 ? n : null;
-};
-const date = (v: unknown) => {
-	const s = String(v ?? "");
-	return DATE.test(s) ? s : null;
 };
 
 /* another invoice on an enrolment: a second instalment, an extra */
@@ -286,7 +275,7 @@ export const createInvoice = createServerFn({ method: "POST" })
 			due_on: data.dueOn,
 		};
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			await withStaff(staff.id, (db) =>
 				db.insertInto("invoices").values(values).execute(),
 			);
@@ -317,7 +306,7 @@ export const updateInvoice = createServerFn({ method: "POST" })
 			due_on: data.dueOn,
 		};
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const r = await withStaff(staff.id, (db) =>
 				db
 					.updateTable("invoices")
@@ -337,7 +326,7 @@ export const voidInvoice = createServerFn({ method: "POST" })
 	.validator((id: unknown) => String(id ?? ""))
 	.handler(async ({ data: id }): Promise<Outcome> => {
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const r = await withStaff(staff.id, (db) =>
 				db
 					.updateTable("invoices")

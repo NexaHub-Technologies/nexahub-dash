@@ -2,6 +2,7 @@
    (which checks before uploading) and the server (which signs the limit
    into the upload link; the database enforces it once more). */
 
+import { UUID } from "./parse";
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const MAX_FILE_LABEL = "25 MB";
 
@@ -40,8 +41,6 @@ export type UploadTicket = {
 	fields: Record<string, string>;
 	key: string;
 };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /* a request to upload, as the server reads it: where to, and the file's
    name, size and type as the browser reported them */

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { sql } from "kysely";
 import { getViewer } from "../../lib/auth";
 import { withStaff } from "../../lib/db.server";
+import { UUID } from "../../lib/parse";
 import { signDownload } from "../../lib/storage.server";
 
 /* Downloads a coursework file: /files/brief/<id> for one that came with an
@@ -12,7 +13,6 @@ import { signDownload } from "../../lib/storage.server";
    files of their own open work. Then the browser is sent to a link that is
    good for five minutes. */
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Found = { storage_key: string; name: string; content_type: string };
 
 export const Route = createFileRoute("/files/$source/$id")({

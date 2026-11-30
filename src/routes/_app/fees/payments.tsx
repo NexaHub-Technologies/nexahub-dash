@@ -1,14 +1,9 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { ArrowLeftIcon, DownloadIcon, WalletIcon } from "lucide-react";
+import { DownloadIcon, WalletIcon } from "lucide-react";
+import { EmptyState } from "#/components/dashboard/empty-state";
+import { BackButton } from "#/components/dashboard/page-header";
 import { Section } from "#/components/dashboard/section";
 import { Button } from "#/components/ui/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "#/components/ui/empty";
 import { Input } from "#/components/ui/input";
 import {
 	Table,
@@ -60,14 +55,9 @@ function Payments() {
 			}
 			toolbar={
 				<>
-					<Button
-						variant="ghost"
-						nativeButton={false}
-						render={<Link to="/fees" />}
-					>
-						<ArrowLeftIcon data-icon="inline-start" />
+					<BackButton to="/fees" size="default">
 						Fees
-					</Button>
+					</BackButton>
 					<form method="get" action="/fees/payments" className="flex gap-2">
 						<Input
 							type="month"
@@ -163,18 +153,13 @@ function Payments() {
 					</TableFooter>
 				</Table>
 			) : (
-				<Empty>
-					<EmptyHeader>
-						<EmptyMedia variant="icon">
-							<WalletIcon />
-						</EmptyMedia>
-						<EmptyTitle>No payments in {monthLabel(month)}</EmptyTitle>
-						<EmptyDescription>
-							Payments recorded on the Fees page or a student's page appear
-							here, in the month they were paid.
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
+				<EmptyState
+					Icon={WalletIcon}
+					title={<>No payments in {monthLabel(month)}</>}
+				>
+					Payments recorded on the Fees page or a student's page appear here, in
+					the month they were paid.
+				</EmptyState>
 			)}
 		</Section>
 	);

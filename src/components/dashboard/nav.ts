@@ -6,6 +6,7 @@ import {
 	LayoutGridIcon,
 	type LucideIcon,
 	ReceiptIcon,
+	VideoIcon,
 } from "lucide-react";
 import { formatCount } from "#/lib/format";
 import type { OverviewStats } from "#/lib/overview";
@@ -62,6 +63,18 @@ export const MAIN_NAV: NavItem[] = [
 				? `${formatCount(s.workToMark)} to grade`
 				: "Nothing to grade",
 		alert: (s) => s.workToMark,
+	},
+	{
+		to: "/live-classes",
+		label: "Live classes",
+		Icon: VideoIcon,
+		admin: true,
+		hint: (s) =>
+			s.classesToday
+				? `${plural(s.classesToday, "class", "classes")} today`
+				: s.classesThisWeek
+					? `${plural(s.classesThisWeek, "class", "classes")} this week`
+					: "Nothing scheduled",
 	},
 	{
 		to: "/fees",

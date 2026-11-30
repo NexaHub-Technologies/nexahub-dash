@@ -8,7 +8,7 @@ import {
 	View,
 } from "@react-pdf/renderer";
 import logo from "../../public/logo-main.png?inline";
-import { formatCount, formatDate } from "./format";
+import { formatCount, formatDate, yesNo } from "./format";
 import { isStatus, STATUS_LABEL } from "./status";
 import type { StudentDetail } from "./students";
 
@@ -73,8 +73,6 @@ const status = (v: string) => (isStatus(v) ? STATUS_LABEL[v] : v);
    way Nigerian bank documents write them. */
 const formatNaira = (kobo: number) =>
 	`NGN ${formatCount(Math.round(kobo / 100))}`;
-const yesNo = (v: string | boolean) =>
-	typeof v === "boolean" ? (v ? "Yes" : "No") : v;
 
 function Rows({ rows }: { rows: [string, string | null | undefined][] }) {
 	return (

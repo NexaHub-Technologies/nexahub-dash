@@ -1,14 +1,7 @@
 import { SearchIcon } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "#/components/ui/select";
+import { CourseFilter } from "./course-select";
 
 /* Search and course filter for a list page. A plain GET form, so it works
    before the JavaScript loads and the filters live in the URL; the current
@@ -50,28 +43,7 @@ export function Filters({
 						className="pl-8"
 					/>
 				</div>
-				<Select
-					name="course"
-					defaultValue={course ?? ""}
-					items={[
-						{ label: "All courses", value: "" },
-						...courses.map((c) => ({ label: c.title, value: c.slug })),
-					]}
-				>
-					<SelectTrigger aria-label="Course" className="max-w-56">
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						<SelectGroup>
-							<SelectItem value="">All courses</SelectItem>
-							{courses.map((c) => (
-								<SelectItem key={c.slug} value={c.slug}>
-									{c.title}
-								</SelectItem>
-							))}
-						</SelectGroup>
-					</SelectContent>
-				</Select>
+				<CourseFilter name="course" courses={courses} value={course} />
 				<Button type="submit" variant="outline">
 					Filter
 				</Button>

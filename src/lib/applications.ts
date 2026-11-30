@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sql } from "kysely";
-import { getStaff } from "./auth";
+import { requireStaff } from "./auth";
 import { withStaff } from "./db.server";
 import { type FeeWay, feeWay } from "./fee-way";
 import { type Outcome, refusal } from "./outcome";
+import { dateOrNull, isoOrNull } from "./parse";
 
 /* Applications sent from the website's enrol form, and the review that turns
    one into a student. Admins only: RLS hides applications from everyone
@@ -52,14 +53,6 @@ function courseFee(mode: string, online: string, inPerson: string | null) {
 		: { course_fee_kobo: Number(online), course_fee_way: "online" as const };
 }
 
-async function signedIn() {
-	const staff = await getStaff();
-	if (!staff) throw new Error("Not signed in");
-	return staff;
-}
-
-const iso = (d: unknown) => (d ? new Date(d as string).toISOString() : null);
-
 export const listApplications = createServerFn({ method: "GET" })
 	.validator((d: unknown) => {
 		const o = (d ?? {}) as Record<string, unknown>;
@@ -72,7 +65,7 @@ export const listApplications = createServerFn({ method: "GET" })
 		};
 	})
 	.handler(async ({ data }) => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, async (db) => {
 			let q = db
 				.selectFrom("applications as a")
@@ -133,7 +126,7 @@ export const getApplication = createServerFn({ method: "GET" })
 	.validator((id: unknown) => String(id ?? ""))
 	.handler(async ({ data: id }): Promise<ApplicationDetail | null> => {
 		if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, async (db) => {
 			const a = await db
 				.selectFrom("applications as a")
@@ -183,15 +176,13 @@ export const getApplication = createServerFn({ method: "GET" })
 				comments: a.comments,
 				notify_consent: a.notify_consent,
 				decline_reason: a.decline_reason,
-				reviewed_at: iso(a.reviewed_at),
+				reviewed_at: isoOrNull(a.reviewed_at),
 				reviewer: a.reviewer,
 				...courseFee(a.mode, a.online_fee, a.in_person_fee),
 				student_id: a.status === "approved" ? student : null,
 			};
 		});
 	});
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /* Approve: enrols the applicant in their course and invoices the fee. The
    student waits for payment; the first payment makes them active. */
@@ -201,15 +192,15 @@ export const approveApplication = createServerFn({ method: "POST" })
 		const fee = Number(o.feeKobo);
 		return {
 			id: String(o.id ?? ""),
-			startsOn: DATE.test(String(o.startsOn)) ? String(o.startsOn) : null,
-			dueOn: DATE.test(String(o.dueOn)) ? String(o.dueOn) : null,
+			startsOn: dateOrNull(o.startsOn),
+			dueOn: dateOrNull(o.dueOn),
 			feeKobo: Number.isInteger(fee) && fee >= 0 ? fee : null,
 		};
 	})
 	.handler(async ({ data }): Promise<Outcome<{ studentId: string }>> => {
 		if (data.feeKobo === null) return { ok: false, message: "Enter the fee." };
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const studentId = await withStaff(staff.id, async (db) => {
 				const { rows } = await sql<{ id: string }>`
 					select public.approve_application(
@@ -243,7 +234,7 @@ export const declineApplication = createServerFn({ method: "POST" })
 	})
 	.handler(async ({ data }): Promise<Outcome> => {
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			await withStaff(staff.id, (db) =>
 				sql`select public.decline_application(${data.id}::uuid, ${data.reason})`.execute(
 					db,

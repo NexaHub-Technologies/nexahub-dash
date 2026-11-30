@@ -1,23 +1,22 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import {
-	ArrowLeftIcon,
 	CheckCircle2Icon,
 	GraduationCapIcon,
 	InboxIcon,
 	WalletIcon,
 } from "lucide-react";
+import { ApplicationBadge } from "#/components/applications/application-badge";
 import {
 	ListRow,
 	Panel,
 	PanelEmpty,
 	StatCard,
 } from "#/components/dashboard/blocks";
+import { BackButton } from "#/components/dashboard/page-header";
 import { StatusBadge } from "#/components/dashboard/status-badge";
 import { Avatar, AvatarFallback } from "#/components/ui/avatar";
-import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
 import { getCourseMetrics } from "#/lib/catalogue";
-import { formatCount, formatDate, timeAgo } from "#/lib/format";
+import { formatCount, formatDate, initials, timeAgo } from "#/lib/format";
 
 export const Route = createFileRoute("/_app/courses/$slug")({
 	loader: async ({ params }) => {
@@ -28,19 +27,6 @@ export const Route = createFileRoute("/_app/courses/$slug")({
 	component: Course,
 });
 
-const initials = (name: string) =>
-	name
-		.split(/\s+/)
-		.slice(0, 2)
-		.map((w) => w[0]?.toUpperCase())
-		.join("");
-
-const STATUS: Record<string, "secondary" | "outline" | "destructive"> = {
-	new: "secondary",
-	approved: "outline",
-	declined: "destructive",
-};
-
 function Course() {
 	const c = Route.useLoaderData();
 	const { staff } = Route.useRouteContext();
@@ -50,15 +36,7 @@ function Course() {
 		<div className="page-opening is-bleed flex flex-col gap-5">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<h1 className="text-2xl font-bold">{c.title}</h1>
-				<Button
-					variant="ghost"
-					size="sm"
-					nativeButton={false}
-					render={<Link to="/courses" />}
-				>
-					<ArrowLeftIcon data-icon="inline-start" />
-					All courses
-				</Button>
+				<BackButton to="/courses">All courses</BackButton>
 			</div>
 
 			<div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -107,12 +85,7 @@ function Course() {
 										title={a.full_name}
 										trailing={
 											<>
-												<Badge
-													variant={STATUS[a.status] ?? "outline"}
-													className="capitalize"
-												>
-													{a.status}
-												</Badge>
+												<ApplicationBadge status={a.status} />
 												<span>{timeAgo(a.created_at)}</span>
 											</>
 										}

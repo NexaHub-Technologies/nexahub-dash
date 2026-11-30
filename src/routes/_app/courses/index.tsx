@@ -6,15 +6,9 @@ import {
 	WalletIcon,
 } from "lucide-react";
 import { StatCard } from "#/components/dashboard/blocks";
+import { EmptyState } from "#/components/dashboard/empty-state";
 import { Section } from "#/components/dashboard/section";
 import { Badge } from "#/components/ui/badge";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "#/components/ui/empty";
 import {
 	Table,
 	TableBody,
@@ -133,18 +127,10 @@ function Courses() {
 						</TableBody>
 					</Table>
 				) : (
-					<Empty>
-						<EmptyHeader>
-							<EmptyMedia variant="icon">
-								<BookOpenIcon />
-							</EmptyMedia>
-							<EmptyTitle>No courses yet</EmptyTitle>
-							<EmptyDescription>
-								Each course appears here with its first application from the
-								website.
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
+					<EmptyState Icon={BookOpenIcon} title="No courses yet">
+						Each course appears here with its first application from the
+						website.
+					</EmptyState>
 				)}
 			</Section>
 		</div>

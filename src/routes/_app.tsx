@@ -17,6 +17,7 @@ import {
 	SidebarTrigger,
 } from "#/components/ui/sidebar";
 import { getViewer, type Staff } from "../lib/auth";
+import { initials } from "../lib/format";
 import { getOverviewStats } from "../lib/overview";
 import { getShellPrefs } from "../lib/shell";
 
@@ -59,13 +60,6 @@ export const Route = createFileRoute("/_app")({
 	},
 	component: AppShell,
 });
-
-const initials = (name: string) =>
-	name
-		.split(/\s+/)
-		.slice(0, 2)
-		.map((w) => w[0]?.toUpperCase())
-		.join("");
 
 function AppShell() {
 	const { staff } = Route.useRouteContext();

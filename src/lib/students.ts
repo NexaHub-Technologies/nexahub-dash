@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sql } from "kysely";
-import { getStaff } from "./auth";
+import { requireStaff } from "./auth";
 import { type Db, withStaff } from "./db.server";
 import { type Outcome, refusal } from "./outcome";
+import { dateOrNull, dateText, UUID } from "./parse";
 import { type EnrolmentStatus, isStatus } from "./status";
 import { removeStored } from "./storage.server";
 
@@ -73,17 +74,6 @@ export type StudentDetail = {
 	application: Record<string, string | boolean> | null;
 };
 
-async function signedIn() {
-	const staff = await getStaff();
-	if (!staff) throw new Error("Not signed in");
-	return staff;
-}
-
-const UUID = /^[0-9a-f-]{36}$/i;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const dateText = (d: unknown) =>
-	d instanceof Date ? d.toISOString().slice(0, 10) : d ? String(d) : null;
-
 export const listStudents = createServerFn({ method: "GET" })
 	.validator((d: unknown) => {
 		const o = (d ?? {}) as Record<string, unknown>;
@@ -94,7 +84,7 @@ export const listStudents = createServerFn({ method: "GET" })
 		};
 	})
 	.handler(async ({ data }) => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, async (db) => {
 			const like = `%${data.q.replace(/[%_\\]/g, "\\$&")}%`;
 			const { rows } = await sql<Record<string, unknown>>`
@@ -303,7 +293,7 @@ export async function loadStudent(
 export const getStudent = createServerFn({ method: "GET" })
 	.validator((id: unknown) => String(id ?? ""))
 	.handler(async ({ data: id }) => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, (db) => loadStudent(db, id));
 	});
 
@@ -326,14 +316,14 @@ export const updateStudent = createServerFn({ method: "POST" })
 			gender: text(o.gender, 40),
 			employment: text(o.employment, 40),
 			address: text(o.address, 300),
-			date_of_birth: DATE.test(dob) ? dob : null,
+			date_of_birth: dateOrNull(dob),
 		};
 	})
 	.handler(async ({ data }): Promise<Outcome> => {
 		const { id, ...changes } = data;
 		if (!changes.full_name) return { ok: false, message: "A name is needed." };
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const r = await withStaff(staff.id, (db) =>
 				db
 					.updateTable("students")
@@ -365,7 +355,7 @@ export const setEnrolmentStatus = createServerFn({ method: "POST" })
 		if (!data.status) return { ok: false, message: "Choose a status." };
 		const status = data.status;
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const r = await withStaff(staff.id, (db) =>
 				db
 					.updateTable("enrolments")
@@ -400,7 +390,7 @@ export const recordPayment = createServerFn({ method: "POST" })
 			reference: String(o.reference ?? "")
 				.trim()
 				.slice(0, 120),
-			paidOn: DATE.test(paidOn) ? paidOn : null,
+			paidOn: dateOrNull(paidOn),
 		};
 	})
 	.handler(async ({ data }): Promise<Outcome> => {
@@ -415,7 +405,7 @@ export const recordPayment = createServerFn({ method: "POST" })
 		}
 		const amountKobo = data.amountKobo;
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			await withStaff(staff.id, (db) =>
 				db
 					.insertInto("payments")
@@ -448,7 +438,7 @@ export const deleteStudent = createServerFn({ method: "POST" })
 	.handler(async ({ data: id }): Promise<Outcome> => {
 		if (!UUID.test(id)) return { ok: false, message: "No such student." };
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const { rows } = await withStaff(staff.id, (db) =>
 				sql<{ keys: string[] }>`
 					select public.delete_student(${id}::uuid) as keys`.execute(db),

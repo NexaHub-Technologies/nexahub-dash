@@ -1,9 +1,8 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { FileList, UploadButton } from "#/components/dashboard/files";
+import { BackButton } from "#/components/dashboard/page-header";
 import { TonePill } from "#/components/dashboard/status-badge";
 import { useApply } from "#/components/dashboard/use-apply";
-import { Button } from "#/components/ui/button";
 import {
 	Card,
 	CardAction,
@@ -59,16 +58,9 @@ function WorkPage() {
 	return (
 		<>
 			<div className="flex flex-col items-start gap-2">
-				<Button
-					variant="ghost"
-					size="sm"
-					className="-ml-2"
-					nativeButton={false}
-					render={<Link to="/portal" />}
-				>
-					<ArrowLeftIcon data-icon="inline-start" />
+				<BackButton to="/portal" className="-ml-2">
 					My work
-				</Button>
+				</BackButton>
 				<h1 className="text-3xl font-extrabold">{w.title}</h1>
 				<p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
 					{KIND_LABEL[w.kind]} · {w.course}

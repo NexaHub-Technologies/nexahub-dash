@@ -8,7 +8,7 @@ import {
 	isGrade,
 	isKind,
 } from "./assessment-status";
-import { getStaff } from "./auth";
+import { requireStaff } from "./auth";
 import { withStaff } from "./db.server";
 import {
 	keyName,
@@ -17,6 +17,7 @@ import {
 	uploadRequest,
 } from "./files";
 import { type Outcome, refusal } from "./outcome";
+import { dateOrNull, dateText, iso, uuid } from "./parse";
 import type { EnrolmentStatus } from "./status";
 import { removeStored, signUpload, storedSize } from "./storage.server";
 
@@ -96,18 +97,6 @@ export type StudentCoursework = {
 	}[];
 };
 
-async function signedIn() {
-	const staff = await getStaff();
-	if (!staff) throw new Error("Not signed in");
-	return staff;
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const uuid = (v: unknown) => (UUID.test(String(v ?? "")) ? String(v) : "");
-const iso = (d: unknown) => new Date(d as string).toISOString();
-const dateText = (d: unknown) =>
-	d instanceof Date ? d.toISOString().slice(0, 10) : d ? String(d) : null;
 const ADMIN_ONLY = "Only an admin can manage assessments.";
 
 export const listAssessments = createServerFn({ method: "GET" })
@@ -116,7 +105,7 @@ export const listAssessments = createServerFn({ method: "GET" })
 		return { course: typeof o.course === "string" ? o.course : "" };
 	})
 	.handler(async ({ data }) => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, async (db) => {
 			const { rows } = await sql<Record<string, unknown>>`
 				select a.id, a.course_slug, coalesce(c.title, a.course_slug) as course,
@@ -164,7 +153,7 @@ export const listAssessments = createServerFn({ method: "GET" })
 export const getAssessment = createServerFn({ method: "GET" })
 	.validator((id: unknown) => uuid(id))
 	.handler(async ({ data: id }): Promise<AssessmentDetail | null> => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		if (!id) return null;
 		return withStaff(staff.id, async (db) => {
 			const a = await db
@@ -310,7 +299,7 @@ export const createAssessment = createServerFn({ method: "POST" })
 		if (!data.title) return { ok: false, message: "Give it a title." };
 		const { kind, title, brief, course } = data;
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			return await withStaff(staff.id, async (db) => {
 				const { rows } = await sql<{ id: string }>`
 					insert into public.assessments (course_slug, kind, title, brief, position)
@@ -362,7 +351,7 @@ export const updateAssessment = createServerFn({ method: "POST" })
 		}
 		const { kind, title, brief, position } = data;
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const r = await withStaff(staff.id, (db) =>
 				db
 					.updateTable("assessments")
@@ -384,7 +373,7 @@ export const deleteAssessment = createServerFn({ method: "POST" })
 	.validator((id: unknown) => uuid(id))
 	.handler(async ({ data: id }): Promise<Outcome> => {
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const keys = await withStaff(staff.id, async (db) => {
 				const { rows } = await sql<{ storage_key: string }>`
 					select storage_key from public.assessment_files where assessment_id = ${id}
@@ -418,7 +407,7 @@ export const assignStudents = createServerFn({ method: "POST" })
 				? o.enrolmentIds.map(uuid).filter(Boolean).slice(0, 500)
 				: [],
 			open: o.open === true,
-			dueOn: DATE.test(due) ? due : null,
+			dueOn: dateOrNull(due),
 		};
 	})
 	.handler(async ({ data }): Promise<Outcome> => {
@@ -426,7 +415,7 @@ export const assignStudents = createServerFn({ method: "POST" })
 			return { ok: false, message: "Choose at least one student." };
 		}
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const n = await withStaff(staff.id, async (db) => {
 				const r = await db
 					.insertInto("assignments")
@@ -468,7 +457,7 @@ export const setAssignmentsOpen = createServerFn({ method: "POST" })
 	})
 	.handler(async ({ data }): Promise<Outcome> => {
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const n = await withStaff(staff.id, async (db) => {
 				let q = db
 					.updateTable("assignments")
@@ -512,12 +501,12 @@ export const markAssignment = createServerFn({ method: "POST" })
 				String(o.feedback ?? "")
 					.trim()
 					.slice(0, 4000) || null,
-			dueOn: DATE.test(due) ? due : null,
+			dueOn: dateOrNull(due),
 		};
 	})
 	.handler(async ({ data }): Promise<Outcome> => {
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const r = await withStaff(staff.id, (db) =>
 				db
 					.updateTable("assignments")
@@ -542,7 +531,7 @@ export const removeAssignment = createServerFn({ method: "POST" })
 	.validator((id: unknown) => uuid(id))
 	.handler(async ({ data: id }): Promise<Outcome> => {
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const keys = await withStaff(staff.id, async (db) => {
 				const files = await db
 					.selectFrom("submission_files")
@@ -591,7 +580,7 @@ export const startUpload = createServerFn({ method: "POST" })
 		const problem = sizeProblem(data.size);
 		if (problem) return { ok: false, message: problem };
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const found = await withStaff(staff.id, (db) =>
 				db
 					.selectFrom(target === "brief" ? "assessments" : "assignments")
@@ -625,7 +614,7 @@ export const finishUpload = createServerFn({ method: "POST" })
 			return { ok: false, message: "That upload doesn't belong here." };
 		}
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const size = await storedSize(data.key);
 			if (!size) {
 				return { ok: false, message: "The file didn't arrive. Try again." };
@@ -664,7 +653,7 @@ export const deleteFile = createServerFn({ method: "POST" })
 		const { target } = data;
 		if (!target) return { ok: false, message: "No such file." };
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const gone = await withStaff(staff.id, (db) =>
 				db
 					.deleteFrom(
@@ -687,7 +676,7 @@ export const deleteFile = createServerFn({ method: "POST" })
 export const getStudentCoursework = createServerFn({ method: "GET" })
 	.validator((id: unknown) => uuid(id))
 	.handler(async ({ data: id }): Promise<StudentCoursework> => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, async (db) => {
 			const s = id
 				? await db
@@ -747,7 +736,7 @@ export const setStudentLogin = createServerFn({ method: "POST" })
 	.validator((id: unknown) => uuid(id))
 	.handler(async ({ data: id }): Promise<Outcome<{ password: string }>> => {
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			const password = newPassword();
 			const hash = await hashPassword(password);
 			await withStaff(staff.id, (db) =>
@@ -763,7 +752,7 @@ export const removeStudentLogin = createServerFn({ method: "POST" })
 	.validator((id: unknown) => uuid(id))
 	.handler(async ({ data: id }): Promise<Outcome> => {
 		try {
-			const staff = await signedIn();
+			const staff = await requireStaff();
 			await withStaff(staff.id, (db) =>
 				sql`select public.remove_student_login(${id}::uuid)`.execute(db),
 			);

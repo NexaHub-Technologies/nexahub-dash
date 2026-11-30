@@ -1,6 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { BackButton } from "#/components/dashboard/page-header";
 import { Alert, AlertDescription } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import {
@@ -55,16 +55,9 @@ function PasswordPage() {
 
 	return (
 		<>
-			<Button
-				variant="ghost"
-				size="sm"
-				className="-ml-2 self-start"
-				nativeButton={false}
-				render={<Link to="/portal" />}
-			>
-				<ArrowLeftIcon data-icon="inline-start" />
+			<BackButton to="/portal" className="-ml-2 self-start">
 				My work
-			</Button>
+			</BackButton>
 			<Card className="w-full max-w-md">
 				<CardHeader>
 					<CardTitle>Change your password</CardTitle>

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sql } from "kysely";
-import { getStaff } from "./auth";
+import { requireStaff } from "./auth";
 import { type Db, withStaff } from "./db.server";
 import type { EnrolmentStatus } from "./status";
 
@@ -36,12 +36,6 @@ export type CourseDetail = CourseMetrics & {
 		starts_on: string | null;
 	}[];
 };
-
-async function signedIn() {
-	const staff = await getStaff();
-	if (!staff) throw new Error("Not signed in");
-	return staff;
-}
 
 export async function courseMetrics(
 	db: Db,
@@ -79,7 +73,7 @@ export async function courseMetrics(
 
 export const listCourseMetrics = createServerFn({ method: "GET" }).handler(
 	async () => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, (db) => courseMetrics(db));
 	},
 );
@@ -87,7 +81,7 @@ export const listCourseMetrics = createServerFn({ method: "GET" }).handler(
 export const getCourseMetrics = createServerFn({ method: "GET" })
 	.validator((slug: unknown) => String(slug ?? ""))
 	.handler(async ({ data: slug }): Promise<CourseDetail | null> => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, async (db) => {
 			const [course] = await courseMetrics(db, slug);
 			if (!course) return null;

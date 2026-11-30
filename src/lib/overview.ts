@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sql } from "kysely";
-import { getStaff } from "./auth";
+import { requireStaff } from "./auth";
 import { courseMetrics } from "./catalogue";
 import { withStaff } from "./db.server";
 
@@ -16,19 +16,16 @@ export type OverviewStats = {
 	overdueInvoices: number;
 	/* students' uploads waiting for a grade */
 	workToMark: number;
+	/* live classes still to come today (Lagos), and in the next 7 days */
+	classesToday: number;
+	classesThisWeek: number;
 };
 
 const today = sql<string>`(now() at time zone 'Africa/Lagos')::date`;
 
-async function signedIn() {
-	const staff = await getStaff();
-	if (!staff) throw new Error("Not signed in");
-	return staff;
-}
-
 export const getOverviewStats = createServerFn({ method: "GET" }).handler(
 	async (): Promise<OverviewStats> => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, async (db) => {
 			const { rows } = await sql<{
 				[K in keyof OverviewStats]: string;
@@ -40,7 +37,13 @@ export const getOverviewStats = createServerFn({ method: "GET" }).handler(
 					where status = 'open' and balance_kobo > 0 and due_on < ${today}) as "overdueInvoices",
 				(select count(*) from public.assignments g
 					where g.grade is null and exists (select 1 from public.submission_files f
-						where f.assignment_id = g.id and f.staff_id is null)) as "workToMark"`.execute(
+						where f.assignment_id = g.id and f.staff_id is null)) as "workToMark",
+				(select count(*) from public.live_classes
+					where cancelled_at is null and ends_at > now()
+						and (starts_at at time zone 'Africa/Lagos')::date = ${today}) as "classesToday",
+				(select count(*) from public.live_classes
+					where cancelled_at is null and ends_at > now()
+						and starts_at < now() + interval '7 days') as "classesThisWeek"`.execute(
 				db,
 			);
 			const r = rows[0];
@@ -50,6 +53,8 @@ export const getOverviewStats = createServerFn({ method: "GET" }).handler(
 				courses: Number(r?.courses ?? 0),
 				overdueInvoices: Number(r?.overdueInvoices ?? 0),
 				workToMark: Number(r?.workToMark ?? 0),
+				classesToday: Number(r?.classesToday ?? 0),
+				classesThisWeek: Number(r?.classesThisWeek ?? 0),
 			};
 		});
 	},
@@ -83,7 +88,7 @@ export type Dashboard = {
 
 export const getDashboard = createServerFn({ method: "GET" }).handler(
 	async (): Promise<Dashboard> => {
-		const staff = await signedIn();
+		const staff = await requireStaff();
 		return withStaff(staff.id, async (db) => {
 			const { rows: counts } = await sql<Record<string, string>>`select
 				(select count(*) from public.applications where status = 'new') as new_applications,

@@ -410,11 +410,13 @@ export const syncLiveClass = createServerFn({ method: "POST" })
 			);
 			if (!row) return { ok: false, message: ADMIN_ONLY };
 			const activity = await readSpaceActivity(row.meet_space);
+			/* sent as text and cast: a parameter typed jsonb is JSON-encoded
+			   again by postgres.js, turning the list into one JSON string */
 			const { rows } = await withStaff(staff.id, (db) =>
 				sql<{ unmatched: number }>`
 					select public.record_live_class_sync(${id}::uuid,
-						${JSON.stringify(activity.participants)}::jsonb,
-						${JSON.stringify(activity.recordings)}::jsonb) as unmatched`.execute(
+						${JSON.stringify(activity.participants)}::text::jsonb,
+						${JSON.stringify(activity.recordings)}::text::jsonb) as unmatched`.execute(
 					db,
 				),
 			);
